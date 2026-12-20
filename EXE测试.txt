@@ -1,0 +1,13 @@
+Windows x64 · PyInstaller · Wine 10 · Qt offscreen · software
+EXE SHA-256 ac1fd9e193b2e268a46b3caf6a0b62bbf4b42f0b5947398003280bb20a75f9b1
+run 1 exit 0 elapsed 5.231
+[('聚财Bot 启动', 'INFO'), ('批次', 'INFO'), ('批次', 'INFO'), ('批次', 'INFO'), ('批次', 'INFO'), ('队列', 'INFO'), ('导出历史', 'INFO'), ('统计', 'INFO'), ('日志', 'INFO')]
+run 2 exit 0 elapsed 4.331
+[('聚财Bot 启动', 'INFO'), ('批次', 'INFO'), ('批次', 'INFO'), ('批次', 'INFO'), ('批次', 'INFO'), ('队列', 'INFO'), ('导出历史', 'INFO'), ('统计', 'INFO'), ('日志', 'INFO')]
+
+新导航界面更新后复测（Windows x64 EXE，Wine 10，Qt offscreen）
+Wine self-test 1 exit 0
+Wine self-test 2 exit 0
+包内 Main.qml SHA-256 6fc01afea18716a210bb0deabfbbe79e400d4b0c2eb96e3bf684c80557d42f42
+移除欢迎弹窗后 Wine EXE 自检返回 0。
+65eb8680c516c48f4f03282f49e13a79500e93018f3617fb32a0662354f93283  ui/Main.qml

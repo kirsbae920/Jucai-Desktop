@@ -1,0 +1,100 @@
+name: Windows desktop release
+on:
+  push:
+    tags: ['windows-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+      QT_QUICK_BACKEND: software
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest -q -rs
+      - run: python build_windows.py
+      - name: Check desktop binary
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath '.\release\聚财Bot\聚财Bot.exe' -ArgumentList '--self-test' -PassThru -Wait
+          if ($app.ExitCode -ne 0) { throw "Self-test failed ($($app.ExitCode))" }
+      - run: python package_release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop
+          path: publish/*
+          compression-level: 0
+  installer:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop
+          path: publish
+      - name: Build Chinese x64 installer
+        run: |
+          python3 -m zipfile -e publish/JucaiBot-Windows-x64.zip release
+          docker run --rm -v "$PWD:/src" -w /src debian:trixie-slim sh -ec 'apt-get update -qq && apt-get install -y --no-install-recommends python3 nsis && python3 build_installer.py'
+          cd publish
+          sha256sum JucaiBot-Setup-x64.exe >> SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: |
+            publish/JucaiBot-Setup-x64.exe
+            publish/SHA256SUMS.txt
+          compression-level: 0
+  verify:
+    needs: installer
+    runs-on: windows-2022
+    timeout-minutes: 10
+    env:
+      QT_QPA_PLATFORM: offscreen
+      QT_QUICK_BACKEND: software
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+      - name: Install, launch and uninstall
+        shell: pwsh
+        run: |
+          function Invoke-CheckedApp($path,$argument) {
+            $proc = Start-Process -FilePath $path -ArgumentList $argument -PassThru -Wait
+            if ($proc.ExitCode -ne 0) { throw "Failed $path ($($proc.ExitCode))" }
+          }
+          $dir = "$env:LOCALAPPDATA\Programs\聚财Bot"
+          Invoke-CheckedApp '.\JucaiBot-Setup-x64.exe' '/S'
+          Invoke-CheckedApp "$dir\聚财Bot.exe" '--self-test'
+          Invoke-CheckedApp "$dir\卸载聚财Bot.exe" '/S'
+          if (Test-Path "$dir\聚财Bot.exe") {throw "Uninstall failed"}
+  publish:
+    if: startsWith(github.ref, 'refs/tags/windows-')
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+      - run: sha256sum -c SHA256SUMS.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "聚财Bot · Windows 桌面公开测试版" --notes-file RELEASE.md JucaiBot-Setup-x64.exe JucaiBot-Windows-x64.zip JucaiBot-Source.zip SHA256SUMS.txt
