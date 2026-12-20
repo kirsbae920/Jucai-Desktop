@@ -1,5 +1,7 @@
 Unicode true
 Target amd64-unicode
+!define MUI_ICON "assets\icons\JucaiBot.ico"
+!define MUI_UNICON "assets\icons\JucaiBot.ico"
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 Name "聚财Bot"
@@ -43,7 +45,7 @@ Section "聚财Bot 主程序" Core
  File /r "release\聚财Bot\_internal\*"
  SetOutPath "$INSTDIR"
  WriteUninstaller "$INSTDIR\卸载聚财Bot.exe"
- CreateShortCut "$SMPROGRAMS\聚财Bot.lnk" "$INSTDIR\聚财Bot.exe"
+ CreateShortCut "$SMPROGRAMS\聚财Bot.lnk" "$INSTDIR\聚财Bot.exe" "" "$INSTDIR\_internal\assets\icons\JucaiBot.ico" 0
  WriteRegStr HKCU "${KEY}" "DisplayName" "聚财Bot"
  WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
  WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\聚财Bot.exe"
@@ -53,7 +55,7 @@ Section "聚财Bot 主程序" Core
 SectionEnd
 
 Section "创建桌面快捷方式" Desktop
- CreateShortCut "$DESKTOP\聚财Bot.lnk" "$INSTDIR\聚财Bot.exe"
+ CreateShortCut "$DESKTOP\聚财Bot.lnk" "$INSTDIR\聚财Bot.exe" "" "$INSTDIR\_internal\assets\icons\JucaiBot.ico" 0
  WriteRegDWORD HKCU "${KEY}" "DesktopShortcut" 1
 SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN

@@ -77,6 +77,15 @@ jobs:
           }
           $dir = "$env:LOCALAPPDATA\Programs\聚财Bot"
           Invoke-CheckedApp '.\JucaiBot-Setup-x64.exe' '/S'
+          $shell = New-Object -ComObject WScript.Shell
+          $ico = Join-Path $dir '_internal\assets\icons\JucaiBot.ico'
+          if (!(Test-Path $ico)) { throw "Icon missing" }
+          foreach ($folder in @('Desktop','Programs')) {
+            $link = Join-Path ($shell.SpecialFolders.Item($folder)) '聚财Bot.lnk'
+            if (!(Test-Path $link)) { throw "Shortcut missing: $link" }
+            $shortcut = $shell.CreateShortcut($link)
+            if ($shortcut.IconLocation.Split(',')[0].Trim('"') -ne $ico) { throw "Unexpected icon: $($shortcut.IconLocation)" }
+          }
           Invoke-CheckedApp "$dir\聚财Bot.exe" '--self-test'
           Invoke-CheckedApp "$dir\卸载聚财Bot.exe" '/S'
           if (Test-Path "$dir\聚财Bot.exe") {throw "Uninstall failed"}

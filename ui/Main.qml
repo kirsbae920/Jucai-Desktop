@@ -6,13 +6,9 @@ import QtQuick.Effects
 import QtCore
 ApplicationWindow {
  id:w
- visible:true; width:1440;height:900;minimumWidth:1050; minimumHeight:700;title:"聚财Bot"
+ visible:false; width:1440;height:900;minimumWidth:1050; minimumHeight:700;title:"聚财Bot"
  font.pixelSize:15
  Settings {
-  property alias winWidth:w.width
-  property alias winHeight:w.height
-  property alias posX:w.x
-  property alias posY:w.y
   property alias themeMode:mode.currentIndex
   property alias teamName:team.text
   property alias tint:w.tint
@@ -116,11 +112,15 @@ ApplicationWindow {
    GradientStop {position:0.55;color:night?"#1f3355":"#e8eaff"}
    GradientStop {position:1;color:night?"#102538":"#d3f2ee"}
   }
-  Image {id:wall;asynchronous:true;sourceSize.width:2400;anchors.fill:parent;fillMode:Image.PreserveAspectCrop;layer.enabled:blurLevel.value>0&&source.toString()!=="";layer.effect:MultiEffect{blurEnabled:true;blur:blurLevel.value}}
+  Image {id:wall;objectName:"wall";asynchronous:true;smooth:true;mipmap:true;retainWhileLoading:true;anchors.fill:parent;fillMode:Image.PreserveAspectCrop;layer.enabled:blurLevel.value>0&&source.toString()!=="";layer.effect:MultiEffect{blurEnabled:true;blur:blurLevel.value}}
  }
  component Glass:Rectangle {
   color:night?Qt.rgba(.09,.16,.28,alpha.value):Qt.rgba(1,1,1,alpha.value)
   radius:curve.value;border.color:night?"#405270":"#ddffffff"
+ }
+ component Portrait:Image {
+  asynchronous:true;smooth:true;mipmap:true;retainWhileLoading:true
+  sourceSize.width:Math.ceil(68*Screen.devicePixelRatio)
  }
  component Brand:Image {source:brandUrl;fillMode:Image.PreserveAspectFit;sourceSize.width:180}
  component Txt:Label {textFormat:Text.PlainText;color:w.ink;elide:Text.ElideRight}
@@ -209,21 +209,21 @@ ApplicationWindow {
  FileDialog {id:files;fileMode:FileDialog.OpenFiles;onAccepted:{paths=selectedFiles.map(u=>u.toString());run("预览")}}
  FolderDialog {id:folder;onAccepted:out.text=selectedFolder.toString()}
  property int photoSlot:0
- FileDialog {id:photo;nameFilters:["图片 (*.png *.jpg *.webp)"];onAccepted:{if(photoSlot===0)wall.source=selectedFile;else if(photoSlot===1)teamIcon.source=selectedFile;else avatar.source=selectedFile}}
+ FileDialog {id:photo;nameFilters:["图片 (*.png *.jpg *.webp)"];onAccepted:{if(photoSlot===0){wall.source=selectedFile;blurLevel.value=0}else if(photoSlot===1)teamIcon.source=selectedFile;else avatar.source=selectedFile}}
  ColorDialog {id:picker;onAccepted:{tint=selectedColor;mode.currentIndex=3}}
  DropArea {anchors.fill:parent;onDropped:drop=>{if(drop.hasUrls){jump(1);paths=drop.urls.map(u=>u.toString());run("预览")}}}
- ColumnLayout {anchors.fill:parent;anchors.margins:20;spacing:14
+ ColumnLayout {anchors.fill:parent;anchors.margins:w.height<740?10:20;spacing:w.height<740?7:14
   Glass {Layout.fillWidth:true;Layout.preferredHeight:76
    RowLayout {anchors.fill:parent;anchors.margins:14;spacing:14
     Brand{visible:brandUrl!=="";Layout.preferredWidth:48;Layout.preferredHeight:48}
     Txt{text:"聚财Bot";font.bold:true;font.pixelSize:23}
-    Image{id:teamIcon;visible:source.toString()!=="";Layout.preferredWidth:34;Layout.preferredHeight:34;fillMode:Image.PreserveAspectFit}
+    Portrait{id:teamIcon;visible:source.toString()!=="";Layout.preferredWidth:34;Layout.preferredHeight:34;fillMode:Image.PreserveAspectFit}
     Txt{text:team.text;Layout.maximumWidth:130}
     Field{id:search;Layout.fillWidth:true;Layout.minimumWidth:90;enabled:tab!==10&&(tab!==6||panel===3);placeholderText:"搜索当前列表，回车查询";onAccepted:run(lastOp==="日志"?"日志":tab===5||tab===6?"队列":tab===0||tab===1||lastOp==="批次"?"批次":"浏览")}
     Txt{text:online?"●  API 检测通过":"●  BitBrowser 离线";color:night?"#ffc480":"#a35917"}
     Txt{visible:w.width>1150;text:"执行窗口  "+active+" / 50"}
 
-    Image{id:avatar;visible:source.toString()!=="";Layout.preferredWidth:34;Layout.preferredHeight:34;fillMode:Image.PreserveAspectFit}
+    Portrait{id:avatar;visible:source.toString()!=="";Layout.preferredWidth:34;Layout.preferredHeight:34;fillMode:Image.PreserveAspectFit}
     Btn{text:"详情";onClicked:side=!side}
    }
   }
@@ -320,7 +320,10 @@ ApplicationWindow {
     }
     Glass {visible:tab!==10;Layout.fillWidth:true;Layout.fillHeight:true
      ColumnLayout {anchors.fill:parent;anchors.margins:14
-      Flickable {id:sheet;objectName:"sheet";Layout.fillWidth:true;boundsBehavior:Flickable.StopAtBounds
+      Flickable {id:sheet;objectName:"sheet";
+       onWidthChanged:clampScroll.restart()
+       Timer{id:clampScroll;interval:90;onTriggered:sheet.contentX=Math.max(0,Math.min(sheet.contentX,sheet.contentWidth-sheet.width))}
+       Layout.fillWidth:true;boundsBehavior:Flickable.StopAtBounds
        readonly property int startCol:Math.max(0,Math.floor(contentX/174)-1)
        readonly property int countCol:Math.max(0,Math.min(fields.length-startCol,Math.ceil(width/174)+3))
        Layout.fillHeight:true;clip:true;contentWidth:Math.max(width,fields.length*174);contentHeight:height
@@ -358,7 +361,7 @@ ApplicationWindow {
       RowLayout {Txt{text:"团队名称"} Field{id:team;text:"本地工作区"} Txt{text:"首页"} ComboBox{id:home;model:names}}
       RowLayout {Txt{text:"主题模式"} ComboBox{id:mode;objectName:"theme";model:["白天","黑夜","跟随系统","自定义"]} Btn{text:"强调色";onClicked:picker.open()}}
       RowLayout {Txt{text:"玻璃浓度"} Slider{id:alpha;from:.3;to:1;value:.77} Txt{text:"卡片圆角"} Slider{id:curve;from:0;to:34;value:20}}
-      RowLayout {Txt{text:"背景模糊"} Slider{id:blurLevel;value:.4} Btn{text:"背景图片";onClicked:{photoSlot=0;photo.open()}} Btn{text:"移除背景";onClicked:wall.source=""}}
+      RowLayout {Txt{text:"背景模糊"} Slider{id:blurLevel;objectName:"blurLevel";value:0} Btn{text:"清晰显示";onClicked:blurLevel.value=0} Btn{text:"背景图片";onClicked:{photoSlot=0;photo.open()}} Btn{text:"移除背景";onClicked:wall.source=""}}
       RowLayout {
        Btn{text:"团队标识";onClicked:{photoSlot=1;photo.open()}}
        Btn{text:"用户头像";onClicked:{photoSlot=2;photo.open()}}
@@ -380,12 +383,12 @@ ApplicationWindow {
       }
       RowLayout {
        Btn{text:"恢复菜单";onClicked:changeMenu("reset")}
-       Btn{text:"恢复外观";onClicked:{alpha.value=.77;curve.value=20;mode.currentIndex=0;wall.source="";blurLevel.value=.4;tint="#285adc"}}}
+       Btn{text:"恢复外观";onClicked:{alpha.value=.77;curve.value=20;mode.currentIndex=0;wall.source="";blurLevel.value=0;tint="#285adc"}}}
       }
      }
     }
    }
-   Glass {visible:side&&w.width>1220&&tab!==10;Layout.preferredWidth:218;Layout.fillHeight:true
+   Glass {visible:side&&w.width>1220&&w.height>=735&&tab!==10;Layout.preferredWidth:218;Layout.fillHeight:true
     ColumnLayout {anchors.fill:parent;anchors.margins:18;spacing:15
      Txt{text:"工作区详情";font.bold:true;font.pixelSize:18}
      Txt{text:"当前批次   "+(batch.text||"未选择")}
@@ -420,7 +423,7 @@ ApplicationWindow {
    Row {id:nav;anchors.centerIn:parent;spacing:4
     Repeater {model:primary.concat([-1])
      AbstractButton {id:dockItem;required property int modelData;objectName:"dock"+modelData
-      width:small?84:134;height:small?38:58
+      width:small?84:Math.min(134,(w.width-80)/5);height:small?38:58
       property bool selected:modelData===-1?(more.visible||extras.includes(task?2:tab)):modelData===(task?2:tab)
       background:Rectangle{radius:height/2;color:dockItem.selected?Qt.alpha(accent,.16):dockItem.hovered?"#187597cd":"transparent";Behavior on color{ColorAnimation{duration:150}}}
       contentItem:Column {

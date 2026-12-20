@@ -2,7 +2,8 @@ import sys,os,json,asyncio,threading,time,concurrent.futures
 from pathlib import Path
 import psutil
 from PySide6.QtCore import QObject,Signal,Slot,QTimer,QLockFile,QStandardPaths,QUrl
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication,QIcon
+from services.window_state import WindowState
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 from services.brand import root,logo,seal,verify
@@ -75,6 +76,9 @@ class Bridge(QObject):
             self.thread.join();self.pool.shutdown();self.loop.close()
 
 def launch():
+    if sys.platform=="win32":
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("JucaiBot.Desktop")
     app=QGuiApplication(sys.argv)
     app.setOrganizationName('聚财Bot测试' if '--smoke' in sys.argv else '聚财Bot')
     app.setApplicationName('聚财Bot')
@@ -84,6 +88,7 @@ def launch():
     lock=QLockFile(str(path/'run.lock'))
     if not lock.tryLock(0):return 2
     brand=verify() if seal.exists() or getattr(sys,'frozen',False) else ''
+    app.setWindowIcon(QIcon(str(root/"assets/icons/JucaiBot.ico")))
     bridge=Bridge(path)
     engine=QQmlApplicationEngine()
     engine.rootContext().setContextProperty('api',bridge)
@@ -91,6 +96,7 @@ def launch():
     try:
         engine.load(QUrl.fromLocalFile(str(root/'ui/Main.qml')))
         if not engine.rootObjects():return 1
+        window_state=WindowState(engine.rootObjects()[0])
         if '--smoke' in sys.argv:
             win=engine.rootObjects()[0]
             QTimer.singleShot(220,win.smokeTest)
